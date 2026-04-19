@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Report</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f2f5;
+      padding: 20px;
+    }
+    .report-container {
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      max-width: 500px;
+      margin: auto;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    input, button {
+      width: 100%;
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+    video, img {
+      max-width: 100%;
+      border-radius: 5px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="report-container">
+    <h2>Create Report</h2>
+
+    <label for="location">Location</label>
+    <input type="text" id="location" placeholder="Detecting location..." readonly>
+
+    <label>Take Photo</label>
+    <video id="video" autoplay playsinline></video>
+    <button id="captureBtn">Capture Photo</button>
+    <canvas id="canvas" style="display:none;"></canvas>
+
+    <label for="imageInput">Or Upload Image</label>
+    <input type="file" id="imageInput" accept="image/*">
+
+    <img id="preview" src="" alt="Image Preview" style="display:none;">
+
+    <button id="submitBtn">Submit Report</button>
+  </div>
+
+  <div style="position:fixed;bottom:20px;right:20px;background:white;padding:10px;width:220px;border-radius:10px;box-shadow: 0 4px 10px rgba(0,0,0,0.2); z-index: 1000;">
+    <div id="chatBox" style="height:100px;overflow:auto;font-size:12px;border-bottom:1px solid #eee;margin-bottom:5px;"></div>
+    <input id="chatInput" placeholder="Ask..." style="width:100%;margin:0;padding:5px;">
+  </div>
+<button id="voiceBtn"
+style="position:fixed; bottom:20px; right:20px;
+padding:12px 18px; background:#16a34a;
+color:white; border:none; border-radius:10px;
+z-index:9999; cursor:pointer;">
+🎤 Start Voice
+</button>
+  <script>
+    // ================= Voice Assistant (Original Code) =================
+    
+
+    // ================= Camera & Submission Logic (Updated) =================
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const captureBtn = document.getElementById('captureBtn');
+    const imageInput = document.getElementById('imageInput');
+    const preview = document.getElementById('preview');
+    const submitBtn = document.getElementById('submitBtn');
+    const locationInput = document.getElementById('location');
+
+    let capturedImageBlob = null;
+
+    async function startCamera() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        video.srcObject = stream;
+      } catch (err) {
+        console.error('Camera error:', err);
+      }
+    }
+    startCamera();
+
+    captureBtn.addEventListener('click', () => {
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0);
+      canvas.toBlob((blob) => {
+        capturedImageBlob = blob;
+        preview.src = URL.createObjectURL(blob);
+        preview.style.display = 'block';
+        imageInput.value = ''; 
+      }, 'image/jpeg');
+    });
+
+    imageInput.addEventListener('change', () => {
+      const file = imageInput.files[0];
+      if(file) {
+        capturedImageBlob = file;
+        preview.src = URL.createObjectURL(file);
+        preview.style.display = 'block';
+      }
+    });
+
+    async function detectLocation() {
+      if (!navigator.geolocation) {
+        locationInput.value = "Geolocation not supported";
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(async (position) => {
+        const lat = position.coords.latitude;
+        const lon = position.coords.longitude;
+        try {
+          const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`);
+          const data = await res.json();
+          locationInput.value = data.display_name || `${lat}, ${lon}`;
+        } catch(err) {
+          locationInput.value = `${lat}, ${lon}`;
+        }
+      }, (err) => {
+        locationInput.value = "Unable to detect location";
+      });
+    }
+    detectLocation();
+
+    // FIXED SUBMISSION LOGIC
+    submitBtn.addEventListener('click', async () => {
+      if (!capturedImageBlob) {
+        alert("Please capture or upload an image!");
+        return;
+      }
+
+      const formData = new FormData();
+      
+      // FIXED: Server expects location to be stringified JSON for JSON.parse()
+      const locObject = { address: locationInput.value };
+      formData.append('location', JSON.stringify(locObject));
+      
+      formData.append('image', capturedImageBlob);
+
+      try {
+        // FIXED: URL must match server.js route (/api/report)
+        const res = await fetch('http://localhost:5000/api/report', {
+          method: 'POST',
+          body: formData
+        });
+        
+        const data = await res.json();
+        if(data.success) {
+            alert('Report submitted successfully!');
+            preview.style.display = 'none';
+            capturedImageBlob = null;
+            imageInput.value = '';
+        } else {
+            alert('Submission failed.');
+        }
+      } catch (err) {
+        console.error(err);
+        alert('Failed to submit report. Ensure server is running on port 5000.');
+      }
+    });
+  </script>
+  <script>
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+if (SpeechRecognition) {
+
+  const recognition = new SpeechRecognition();
+  recognition.continuous = true;   // keep listening
+  recognition.interimResults = false;
+  recognition.lang = "en-US";
+
+  function speak(text){
+    window.speechSynthesis.cancel();
+    const speech = new SpeechSynthesisUtterance(text);
+    window.speechSynthesis.speak(speech);
+  }
+
+  function startVoice(){
+    try {
+      recognition.start();
+      console.log("🎤 Voice started");
+    } catch(e){
+      console.log("Already running");
+    }
+  }
+
+  recognition.onresult = (event) => {
+    const command = event.results[event.results.length - 1][0].transcript.toLowerCase().trim();
+    console.log("VOICE:", command);
+    handleVoice(command);
+  };
+
+  recognition.onend = () => {
+    setTimeout(() => startVoice(), 500); // auto restart
+  };
+
+  function handleVoice(command){
+
+    // 🏠 HOME PAGE
+    if (command.includes("home") || command.includes("index")) {
+      speak("Opening home page");
+      window.location.href = "index.html";
+    }
+
+    // 📝 REPORT PAGE
+    else if (command.includes("report") || command.includes("create report")) {
+      speak("Opening report page");
+      window.location.href = "report.html";
+    }
+
+    // 👨‍💼 ADMIN PAGE
+    else if (command.includes("admin") || command.includes("dashboard admin")) {
+      speak("Opening admin panel");
+      window.location.href = "admin.html";
+    }
+
+    // 🎁 REWARDS PAGE
+    else if (command.includes("reward") || command.includes("rewards")) {
+      speak("Opening rewards store");
+      window.location.href = "rewards.html";
+    }
+
+    // 📸 ACTIONS (only if already in report page)
+    else if (command.includes("capture photo")) {
+      speak("Capturing photo");
+      document.getElementById("captureBtn")?.click();
+    }
+
+    else if (command.includes("submit report")) {
+      speak("Submitting report");
+      document.getElementById("submitBtn")?.click();
+    }
+
+    else if (command.includes("detect location")) {
+      speak("Detecting location");
+      detectLocation?.();
+    }
+
+    else {
+      speak("Sorry, command not recognized");
+    }
+  }
+
+  // 🔥 START ONLY ON USER CLICK
+  document.getElementById("voiceBtn").addEventListener("click", async () => {
+    try {
+      await navigator.mediaDevices.getUserMedia({ audio: true });
+      speak("Voice assistant activated. Say a command.");
+      startVoice();
+    } catch(err){
+      alert("Please allow microphone access");
+    }
+  });
+
+}
+</script>
+  
+</body>
+</html>

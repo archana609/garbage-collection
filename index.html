@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Municipal Garbage Collection</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+
+<body class="bg-gradient-to-br from-green-50 to-blue-50 min-h-screen">
+
+    <!-- ================= LANGUAGE SELECT (NEW ADDITION) ================= -->
+    <div class="fixed top-4 right-4 z-50">
+        <select id="langSelect" class="px-3 py-2 rounded border shadow">
+            <option value="en-US">English</option>
+            <option value="hi-IN">Hindi</option>
+            <option value="mr-IN">Marathi</option>
+            <option value="ta-IN">Tamil</option>
+            <option value="te-IN">Telugu</option>
+        </select>
+    </div>
+
+    <div class="container mx-auto px-6 py-12">
+        <div class="text-center mb-16">
+            <div class="w-24 h-24 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-8 shadow-2xl">
+                <i class="fa-solid fa-recycle text-3xl text-white"></i>
+            </div>
+            <h1 class="text-5xl font-bold bg-gradient-to-r from-green-600 to-blue-600 bg-clip-text text-transparent mb-6">
+                Clean City Initiative
+            </h1>
+            <p class="text-xl text-gray-600 mb-16 max-w-2xl mx-auto">
+                Report garbage, earn rewards, make your city clean!
+            </p>
+        </div>
+
+        <div class="grid md:grid-cols-3 gap-8 max-w-4xl mx-auto">
+            <a href="report.html" class="group bg-white p-8 rounded-2xl shadow-xl hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 border border-green-100">
+                <div class="w-16 h-16 bg-green-100 rounded-xl flex items-center justify-center mx-auto mb-6 group-hover:bg-green-200 transition">
+                    <i class="fa-solid fa-camera text-2xl text-green-600"></i>
+                </div>
+                <h3 class="text-2xl font-bold text-gray-800 mb-4 text-center">Report Garbage</h3>
+                <p class="text-gray-600 text-center mb-6">Take photo & location → Earn points</p>
+                <div class="flex items-center justify-center gap-2 text-green-600 font-semibold">
+                    <i class="fa-solid fa-arrow-right"></i> Start Reporting
+                </div>
+            </a>
+
+            <a href="admin.html" class="group bg-white p-8 rounded-2xl shadow-xl hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 border border-blue-100">
+                <div class="w-16 h-16 bg-blue-100 rounded-xl flex items-center justify-center mx-auto mb-6 group-hover:bg-blue-200 transition">
+                    <i class="fa-solid fa-user-shield text-2xl text-blue-600"></i>
+                </div>
+                <h3 class="text-2xl font-bold text-gray-800 mb-4 text-center">Admin Panel</h3>
+                <p class="text-gray-600 text-center mb-6">Manage reports & assign teams</p>
+                <div class="flex items-center justify-center gap-2 text-blue-600 font-semibold">
+                    <i class="fa-solid fa-arrow-right"></i> Admin Login
+                </div>
+            </a>
+
+            <a href="rewards.html" class="group bg-white p-8 rounded-2xl shadow-xl hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 border border-purple-100">
+                <div class="w-16 h-16 bg-purple-100 rounded-xl flex items-center justify-center mx-auto mb-6 group-hover:bg-purple-200 transition">
+                    <i class="fa-solid fa-gift text-2xl text-purple-600"></i>
+                </div>
+                <h3 class="text-2xl font-bold text-gray-800 mb-4 text-center">Rewards Store</h3>
+                <p class="text-gray-600 text-center mb-6">Redeem points for exciting rewards</p>
+                <div class="flex items-center justify-center gap-2 text-purple-600 font-semibold">
+                    <i class="fa-solid fa-arrow-right"></i> View Rewards
+                </div>
+            </a>
+        </div>
+    </div>
+    <button id="voiceBtn"
+style="position:fixed; bottom:20px; right:20px;
+padding:12px 18px; background:#16a34a;
+color:white; border:none; border-radius:10px;
+z-index:9999; cursor:pointer;">
+🎤 Start Voice
+</button>
+
+    <!-- ================= VOICE ASSISTANT (NEW ADDITION) ================= -->
+ <script>
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+if (!SpeechRecognition) {
+    alert("❌ Voice not supported. Use Chrome.");
+} else {
+
+    const recognition = new SpeechRecognition();
+    recognition.continuous = true;
+    recognition.interimResults = false;
+    recognition.lang = "en-US";
+
+    let isListening = false;
+
+    function speak(text) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = recognition.lang;
+        window.speechSynthesis.speak(utterance);
+    }
+
+    function startVoice() {
+        try {
+            recognition.start();
+            isListening = true;
+        } catch (e) {
+            console.log("Voice already running");
+        }
+    }
+
+    recognition.onresult = (event) => {
+        const cmd = event.results[event.results.length - 1][0].transcript.toLowerCase().trim();
+        console.log("VOICE:", cmd);
+
+        // ✅ HOME PAGE COMMANDS ONLY
+
+        if (cmd.includes("report")) {
+            speak("Opening report page");
+            window.location.href = "report.html";
+        }
+
+        else if (cmd.includes("admin")) {
+            speak("Opening admin panel");
+            window.location.href = "admin.html";
+        }
+
+        else if (cmd.includes("rewards")) {
+            speak("Opening rewards store");
+            window.location.href = "rewards.html";
+        }
+
+        else {
+            speak("Command not recognized");
+        }
+    };
+
+  recognition.onend = () => {
+    console.log("Restarting voice...");
+    setTimeout(() => {
+        startVoice();
+    }, 500);
+};
+
+    recognition.onerror = (e) => {
+        console.log("Error:", e.error);
+        isListening = false;
+    };
+
+    document.addEventListener("DOMContentLoaded", () => {
+
+        const btn = document.getElementById("voiceBtn");
+
+        btn.addEventListener("click", async () => {
+
+            try {
+                await navigator.mediaDevices.getUserMedia({ audio: true });
+
+                speak("Voice assistant activated");
+                startVoice();
+
+            } catch (err) {
+                alert("Allow microphone access");
+            }
+
+        });
+
+    });
+
+}
+</script>
+
+</body>
+</html>

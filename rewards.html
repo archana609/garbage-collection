@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rewards Store | Clean City</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="bg-gradient-to-br from-purple-50 via-pink-50 to-indigo-50 min-h-screen py-12 px-4">
+    <div class="max-w-7xl mx-auto">
+        <!-- Header -->
+        <div class="text-center mb-20">
+            <div class="w-28 h-28 bg-gradient-to-r from-purple-500 to-pink-500 rounded-3xl flex items-center justify-center mx-auto mb-8 shadow-2xl ring-4 ring-purple-200/50">
+                <i class="fa-solid fa-gift text-4xl text-white"></i>
+            </div>
+            <h1 class="text-5xl md:text-6xl font-black bg-gradient-to-r from-purple-600 via-pink-600 to-indigo-600 bg-clip-text text-transparent mb-6">
+                Rewards Store
+            </h1>
+            <div class="flex items-center justify-center gap-4 mb-12">
+                <div class="text-4xl font-black text-yellow-500">
+                    <i class="fa-solid fa-coins mr-2"></i>
+                    <span id="userPoints">1250</span>
+                </div>
+                <button onclick="addTestPoints()" class="bg-yellow-400 hover:bg-yellow-500 text-black px-6 py-3 rounded-2xl font-bold shadow-lg hover:shadow-xl transition-all">
+                    +100 Test Points
+                </button>
+            </div>
+        </div>
+
+        <!-- Rewards Grid -->
+        <div id="rewardsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+            <!-- Dynamic rewards load here -->
+        </div>
+    </div>
+<button id="voiceBtn"
+style="position:fixed; bottom:20px; right:20px;
+padding:12px 18px; background:#16a34a;
+color:white; border:none; border-radius:10px;
+z-index:9999; cursor:pointer;">
+🎤 Voice
+</button>
+    <script>
+        let userPoints = 1250;
+
+        // Your actual images
+        const rewardImages = [
+            '/public/images/watch.webp',
+            '/public/images/book.webp', 
+            '/public/images/gift.webp',
+            '/public/images/coupon.webp',
+            '/public/images/shoes.webp',
+            '/public/images/accessory.webp'
+        ];
+
+        async function loadRewards() {
+            try {
+                const res = await fetch('http://localhost:5000/api/rewards');
+                const rewards = await res.json();
+                renderRewards(rewards);
+            } catch(e) {
+                renderDemoRewards();
+            }
+        }
+
+        function renderRewards(rewards) {
+            const container = document.getElementById('rewardsContainer');
+            container.innerHTML = rewards.map((reward, index) => createRewardCard(reward, index)).join('');
+        }
+
+        function renderDemoRewards() {
+            const demoRewards = [
+                {name: 'Smart Watch', points: 800, image: '/public/images/watch.webp', stock: 8},
+                {name: 'Premium Book', points: 250, image: '/public/images/book.webp', stock: 12},
+                {name: 'Gift Voucher', points: 500, image: '/public/images/shoe.webp', stock: 5},
+                {name: 'Shopping Coupon', points: 150, image: '/public/images/coupon.webp', stock: 20},
+                {name: 'Sports Shoes', points: 1200, image: '/public/images/shoes.webp', stock: 3},
+                {name: 'Accessory Pack', points: 350, image: '/public/images/accessory.webp', stock: 15}
+            ];
+            
+            document.getElementById('rewardsContainer').innerHTML = demoRewards.map((r, i) => createRewardCard(r, i)).join('');
+        }
+
+        function createRewardCard(reward, index) {
+            const imageSrc = reward.image || rewardImages[index % rewardImages.length];
+            const canAfford = userPoints >= reward.points;
+            const outOfStock = reward.stock <= 0;
+            
+            return `
+                <div class="group bg-white/90 backdrop-blur-xl rounded-3xl p-8 shadow-2xl hover:shadow-3xl hover:-translate-y-3 transition-all duration-500 border-4 border-white/50 hover:border-purple-200 overflow-hidden">
+                    <!-- Image -->
+                    <div class="relative h-72 rounded-2xl overflow-hidden mb-8 bg-gradient-to-br from-gray-50 to-gray-100 group-hover:from-purple-50 group-hover:to-pink-50 transition-all">
+                        <img src="${imageSrc}" 
+                             onerror="this.src='https://images.unsplash.com/photo-1580910256005-6ab365a182aa?w=400&fit=crop'" 
+                             class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" 
+                             alt="${reward.name}">
+                        <div class="absolute top-4 right-4 bg-black/75 text-white px-3 py-1 rounded-full text-sm font-bold">
+                            Stock: ${reward.stock || '∞'}
+                        </div>
+                    </div>
+                    
+                    <!-- Content -->
+                    <div class="space-y-4">
+                        <h3 class="text-2xl font-black text-gray-800 text-center">${reward.name}</h3>
+                        
+                        <!-- Points -->
+                        <div class="flex items-center justify-center gap-2 p-4 bg-gradient-to-r from-yellow-100 to-orange-100 rounded-2xl">
+                            <i class="fa-solid fa-coins text-3xl text-yellow-600"></i>
+                            <span class="text-3xl font-black text-yellow-700">${reward.points.toLocaleString()}</span>
+                            <span class="text-sm font-bold text-yellow-800 uppercase tracking-wide">points</span>
+                        </div>
+                        
+                        <!-- Action Button -->
+                        <button onclick="redeemReward(${reward.points || 200}, ${reward.stock || 10})" 
+                                class="w-full ${outOfStock ? 'bg-gray-300 cursor-not-allowed' : canAfford ? 'bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 shadow-xl hover:shadow-2xl hover:-translate-y-1' : 'bg-orange-400 hover:bg-orange-500 shadow-lg'} text-white py-5 px-8 rounded-3xl font-black text-xl transition-all duration-300 transform ${outOfStock ? '' : 'group-hover:scale-[1.02]'}">
+                            ${outOfStock ? '❌ Sold Out' : canAfford ? '🛒 Redeem Now!' : '💰 Need More Points'}
+                        </button>
+                        
+                        <!-- Points needed indicator -->
+                        ${!canAfford ? `<div class="text-center p-3 bg-gradient-to-r from-red-50 to-orange-50 border-2 border-orange-200 rounded-2xl">
+                            <i class="fa-solid fa-exclamation-triangle text-orange-500 mr-2"></i>
+                            <span class="font-bold text-orange-800">Need ${Math.ceil((reward.points - userPoints)/100)*100} more points</span>
+                        </div>` : ''}
+                    </div>
+                </div>
+            `;
+        }
+
+        async function redeemReward(points, stock) {
+            if (userPoints < points) {
+                alert(`❌ Need ${points - userPoints} more points!`);
+                return;
+            }
+            if (stock <= 0) {
+                alert('❌ Out of stock!');
+                return;
+            }
+            
+            userPoints -= points;
+            document.getElementById('userPoints').textContent = userPoints.toLocaleString();
+            
+            // Confetti effect
+            confettiEffect();
+            alert(`🎉 Congrats! Redeemed reward for ${points} points!\nRemaining: ${userPoints.toLocaleString()} points`);
+        }
+
+        function addTestPoints() {
+            userPoints += 250;
+            document.getElementById('userPoints').textContent = userPoints.toLocaleString();
+            alert('✨ +250 Test Points Added!');
+        }
+
+        // Simple confetti
+        function confettiEffect() {
+            for(let i=0; i<50; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.style.cssText = `
+                        position:fixed;top:0;left:${Math.random()*100}vw;
+                        width:10px;height:10px;background:${['#ff6b6b','#4ecdc4','#45b7d1','#f9ca24','#f0932b','#eb4d4b'][Math.floor(Math.random()*6)]};
+                        animation:confetti-fall 3s linear forwards;pointer-events:none;z-index:9999;
+                    `;
+                    confetti.style.animationDelay = Math.random()*3+'s';
+                    document.body.appendChild(confetti);
+                    setTimeout(()=>confetti.remove(), 3000);
+                }, i*20);
+            }
+        }
+
+        // Load on start
+        loadRewards();
+        setInterval(loadRewards, 5000);
+    </script>
+
+    <style>
+    @keyframes confetti-fall {
+        to { transform:translateY(100vh) rotate(720deg); opacity:0; }
+    }
+    </style>
+</body>
+</html>

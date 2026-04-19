@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | Clean City</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+    <nav class="bg-white border-b p-4 mb-6">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-xl font-bold text-green-600 flex items-center gap-2">
+                <i class="fa-solid fa-gauge-high"></i> Admin Panel
+            </h1>
+            <a href="index.html" class="text-gray-500 hover:text-green-600 text-sm font-semibold">
+                <i class="fa-solid fa-arrow-left"></i> Home
+            </a>
+        </div>
+    </nav>
+
+    <div class="container mx-auto px-4">
+        
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+            
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex items-center gap-4">
+                <div style="width: 80px; height: 80px;">
+                    <canvas id="statusChart"></canvas>
+                </div>
+                <div>
+                    <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider">Report Split</h3>
+                    <p class="text-sm text-gray-600">Visual Overview</p>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 border-green-500 flex flex-col justify-center">
+                <span class="text-xs font-bold text-green-600 uppercase">Resolved Issues</span>
+                <div class="flex items-baseline gap-2">
+                    <h2 id="resolvedCount" class="text-3xl font-black text-gray-800">0</h2>
+                    <i class="fa-solid fa-check-double text-green-200 text-xl"></i>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-xl shadow-sm border-l-4 border-orange-500 flex flex-col justify-center">
+                <span class="text-xs font-bold text-orange-600 uppercase">Pending Review</span>
+                <div class="flex items-baseline gap-2">
+                    <h2 id="pendingCount" class="text-3xl font-black text-gray-800">0</h2>
+                    <i class="fa-solid fa-clock text-orange-200 text-xl"></i>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-lg font-bold text-gray-800">Manage Garbage Reports</h2>
+                <span class="text-xs bg-gray-100 px-3 py-1 rounded-full text-gray-500">Live Updates</span>
+            </div>
+            
+            <div id="reports" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                </div>
+        </div>
+
+    </div>
+
+    <script src="admin.js"></script>
+</body>
+</html>
